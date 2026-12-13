@@ -39,7 +39,9 @@ thead tr{border-bottom:1px solid var(--border)}
 .glyph{font-size:9px;color:var(--dim);display:inline-block;width:12px}
 .click{cursor:pointer}
 .src{font-size:11px;color:var(--dim);padding:5px 8px;border-left:3px solid var(--sel);white-space:normal}
-.detail{padding:2px 0 10px 12px}
+.detail{padding:4px 8px 10px 12px;background:var(--panel);border-left:3px solid var(--sel)}
+.exp>td{background:var(--panel)}
+.src{background:var(--panel)}
 .detail .meta{font-size:11px;color:var(--dim);padding:4px 0;white-space:normal}
 .clearall{background:none;border:1px solid var(--border);color:var(--amber);font:inherit;font-size:11px;padding:3px 10px;cursor:pointer;margin:6px 0}
 .chartbox{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -69,13 +71,13 @@ thead tr{border-bottom:1px solid var(--border)}
 </div>
 <script>
 "use strict";
-const APP_VERSION="1.9";
+const APP_VERSION="2.0";
 const RUNS=["run1","run2","run3","run4","run5","run6","run7","run8"];
 const STATIONS=[["ski","SKI"],["push","PUSH"],["pull","PULL"],["bbj","BBJ"],["row","ROW"],["farm","FARM"],["lung","LUNG"],["wall","WALL"]];
 const CATS=[["OPEN","OPEN"],["PRO","PRO"],["DOUBLES","DOUBLES"],["PRO_DOUBLES","PRO DOUBLES"],["MIXED","MIXED DOUBLES"],["RELAY","RELAY"]];
 const COLORS={OPEN:"#2e9e5b",PRO:"#c47b12",DOUBLES:"#d63384",PRO_DOUBLES:"#7b1fa2",MIXED:"#1976d2",RELAY:"#6a3df0"};
 let DATA=null, athlete="JC", filter="ALL";
-let collapsed=new Set(["chart","pb","best","upcoming","races"]), pbOpen=new Set(), raceOpen=new Set(), bestOpen=new Set();
+let collapsed=new Set(["chart","pb"]), pbOpen=new Set(), raceOpen=new Set(), bestOpen=new Set();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function fmt(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
@@ -101,7 +103,8 @@ function splitTable(r){
   rows+="<tr><td class='b'>ROX</td><td class='acc'>"+fmt(r.rox)+"</td><td></td><td></td></tr>";
   rows+="<tr><td class='b'>LAP PACE</td><td class='acc'>"+pace(lapPace(r))+"</td><td class='b'>RUN PACE</td><td class='acc'>"+pace(runPace(r))+"</td></tr>";
   return "<table class='split'><colgroup><col style='width:27%'><col style='width:20%'><col style='width:30%'><col style='width:23%'></colgroup>"
-    +"<thead><tr><th>RUN</th><th>TIME</th><th>STATION</th><th>TIME</th></tr></thead><tbody>"+rows+"</tbody></table>";
+    +"<thead><tr><th>RUN</th><th>TIME</th><th>STATION</th><th>TIME</th></tr></thead><tbody>"+rows+"</tbody></table>"
+      +"<div class='scope'>lap pace = total run/8km per event · run pace = (run+rox)/8.7km per event · theoretical = best (run+rox)+Σ best stations</div>";
 }
 function detailBlock(r){
   const meta=esc(r.division)+(r.partner?" w/ "+esc(r.partner):"")+" · "+esc(r.date)+(r.note?" · "+esc(r.note):"");
@@ -113,7 +116,7 @@ function section(id,title,body){
   const c=collapsed.has(id);
   return "<h2 data-sec='"+id+"' style='cursor:pointer'>== "+esc(title)+" == <span class='dim' style='font-size:10px'>"+(c?"[&gt;]":"[v]")+"</span></h2>"+(c?"":body);
 }
-function pbSection(){
+function pbBody(){
   const rs=results();let rows="";
   for(const[cat]of CATS){
     if(filter!=="ALL"&&cat!==filter)continue;
@@ -123,11 +126,11 @@ function pbSection(){
     rows+="<tr class='click' data-pb='"+pb.id+"'><td><span class='glyph'>"+(open?"v":">")+"</span><span class='amb'>"+catLabel(cat)+"</span></td>"
       +"<td class='b'>"+fmt(pb.finish)+"</td><td class='pb-sm'>"+fmt(pb.totalStation)+"</td><td class='pb-sm'>"+pace(runPace(pb))+"</td>"
       +"<td class='pb-sm'>"+esc(pb.location)+" "+pb.date.slice(2,4)+"</td><td class='r pb-sm'>"+daysSince(pb.date)+"d</td></tr>";
-    if(open)rows+="<tr><td colspan='6'>"+detailBlock(pb)+"</td></tr>";
+    if(open)rows+="<tr class='exp'><td colspan='6'>"+detailBlock(pb)+"</td></tr>";
   }
   const body="<table><colgroup><col style='width:25%'><col style='width:16%'><col style='width:14%'><col style='width:16%'><col style='width:18%'><col style='width:11%'></colgroup>"
     +"<thead><tr><th>CATEGORY</th><th>PB</th><th class='pb-sm'>STATION</th><th class='pb-sm'>RUN PACE</th><th class='pb-sm'>WHERE</th><th class='r pb-sm'>SINCE</th></tr></thead><tbody>"+rows+"</tbody></table>";
-  return section("pb","PB",body);
+  return body;
 }
 function eventTip(r){
   const t0=new Date(r.date+"T00:00:00").getTime();
@@ -172,9 +175,9 @@ function chartSection(){
       +"<div class='legend'>"+cats.map(c=>"<span><i style='background:"+COLORS[c]+"'></i>"+catLabel(c)+"</span>").join("")+"</div>"
       +"<div class='scope'>scope "+vis[0].date+" → "+vis[vis.length-1].date+" (fit to data, max 2y)</div>";
   }
-  return section("chart","RACE TIMES",body);
+  return section("chart","CHART",body);
 }
-function bestSection(){
+function bestBody(){
   const rs=pool();
   let body;
   if(!rs.length){body="<div class='empty'>no races in filter</div>";}
@@ -186,7 +189,7 @@ function bestSection(){
     const stnSum=stnBest.reduce((a,b)=>a+b.value,0);
     const theo=runRox.value+stnSum;
     const srcLine=(key,label,b,extra)=>bestOpen.has(key)
-      ?"<tr><td colspan='4'><div class='src'>↳ "+esc(label)+" "+esc(extra||fmt(b.value))+" ← "+esc(raceName(b.race))+"</div></td></tr>":"";
+      ?"<tr class='exp'><td colspan='4'><div class='src'>↳ "+esc(label)+" "+esc(extra||fmt(b.value))+" ← "+esc(raceName(b.race))+"</div></td></tr>":"";
     let rows="";
     for(let i=0;i<8;i++){
       rows+="<tr><td class='click' data-best='run"+i+"'>RUN"+(i+1)+"</td><td class='b click' data-best='run"+i+"'>"+fmt(runBest[i].value)+"</td>"
@@ -199,16 +202,17 @@ function bestSection(){
     rows+="<tr><td class='b click' data-best='rox'>ROX</td><td class='acc click' data-best='rox'>"+fmt(rox.value)+"</td><td></td><td></td></tr>"
       +srcLine("rox","ROX",rox);
     const metric=(key,label,val,b,extra)=>"<tr><td colspan='3' class='click' data-best='"+key+"'>"+label+"</td><td class='acc click' data-best='"+key+"'>"+val+"</td></tr>"
-      +(bestOpen.has(key)?"<tr><td colspan='4'><div class='src'>↳ "+esc(extra)+"</div></td></tr>":"");
-    rows+=metric("lap","BEST AVG LAP PACE <span class='dim'>total run/8km per event</span>",pace(lap.value),lap,"BEST AVG LAP PACE "+pace(lap.value)+" ← "+raceName(lap.race));
-    rows+=metric("runp","BEST AVG RUN PACE <span class='dim'>(run+rox)/8.7km per event</span>",pace(runp.value),runp,"BEST AVG RUN PACE "+pace(runp.value)+" ← "+raceName(runp.race));
-    rows+=metric("theo","<span class='amb'>THEORETICAL TOTAL</span> <span class='dim'>best (run+rox)+Σ best stations</span>",fmt(theo),runRox,
+      +(bestOpen.has(key)?"<tr class='exp'><td colspan='4'><div class='src'>↳ "+esc(extra)+"</div></td></tr>":"");
+    rows+=metric("lap","BEST AVG LAP PACE",pace(lap.value),lap,"BEST AVG LAP PACE "+pace(lap.value)+" ← "+raceName(lap.race));
+    rows+=metric("runp","BEST AVG RUN PACE",pace(runp.value),runp,"BEST AVG RUN PACE "+pace(runp.value)+" ← "+raceName(runp.race));
+    rows+=metric("theo","<span class='amb'>THEORETICAL TOTAL</span>",fmt(theo),runRox,
       "THEORETICAL TOTAL "+fmt(theo)+" ← run+rox "+fmt(runRox.value)+" from "+raceName(runRox.race)+" + best stations "+fmt(stnSum));
     body=(bestOpen.size?"<button class='clearall' id='clearAll'>[CLEAR ALL]</button>":"")
       +"<table class='split'><colgroup><col style='width:27%'><col style='width:20%'><col style='width:30%'><col style='width:23%'></colgroup>"
-      +"<thead><tr><th>RUN</th><th>TIME</th><th>STATION</th><th>TIME</th></tr></thead><tbody>"+rows+"</tbody></table>";
+      +"<thead><tr><th>RUN</th><th>TIME</th><th>STATION</th><th>TIME</th></tr></thead><tbody>"+rows+"</tbody></table>"
+      +"<div class='scope'>lap pace = total run/8km per event · run pace = (run+rox)/8.7km per event · theoretical = best (run+rox)+Σ best stations</div>";
   }
-  return section("best","BEST SPLIT",body);
+  return body;
 }
 function upcomingSection(){
   const ups=DATA.upcoming.filter(u=>u.athlete===athlete)
@@ -240,7 +244,7 @@ function racesSection(){
     rows+="<tr class='click' data-race='"+r.id+"'><td><span class='glyph'>"+(open?"v":">")+"</span>"+r.date.slice(2)+"</td>"
       +"<td>"+esc(r.location)+"</td><td>"+r.divCode+"</td><td class='b"+(isPB?" amb":"")+"'>"+fmt(r.finish)+(isPB?"*":"")+"</td>"
       +"<td>"+fmt(r.totalStation)+"</td><td>"+pace(runPace(r))+"</td><td class='r'>"+(r.agRank==null?"-":r.agRank)+"</td></tr>";
-    if(open)rows+="<tr><td colspan='7'>"+detailBlock(r)+"</td></tr>";
+    if(open)rows+="<tr class='exp'><td colspan='7'>"+detailBlock(r)+"</td></tr>";
   }
   const body="<table><colgroup><col style='width:19%'><col style='width:19%'><col style='width:9%'><col style='width:16%'><col style='width:14%'><col style='width:15%'><col style='width:8%'></colgroup>"
     +"<thead><tr><th>DATE</th><th>EVENT</th><th>DIV</th><th>FINISH</th><th>STATION</th><th>RUN PACE</th><th class='r'>AG RANK</th></tr></thead><tbody>"+rows+"</tbody></table>";
@@ -261,7 +265,7 @@ function render(){
     f+="<button data-f='"+cat+"' class='"+(filter===cat?"on":"")+"'>["+label+" "+n+"]</button>";
   }
   $("filters").innerHTML=f;
-  $("main").innerHTML=chartSection()+pbSection()+bestSection()+upcomingSection()+racesSection();
+  $("main").innerHTML=chartSection()+section("pb","PB / BEST SPLIT",pbBody()+bestBody())+upcomingSection()+racesSection();
   const ca=$("clearAll");if(ca)ca.onclick=()=>{bestOpen.clear();render();};
   const svg=$("chartSvg"),tip=$("tip");
   if(svg&&tip){
