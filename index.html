@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0a0f0a;--fg:#c8e6c9;--accent:#69f0ae;--dim:#7a9a7a;--line:#1c2b1c;--border:#2e4a2e;--sel:#1b7a43;--amber:#ffb74d;--panel:#0d150d}
-body.light{--bg:#f7f7f2;--fg:#1a2b1a;--accent:#1b7a43;--dim:#5f7a5f;--line:#dde5dd;--border:#c9d6c9;--sel:#1b7a43;--amber:#b26a00;--panel:#ffffff}
+:root{--red:#e57373;--bg:#0a0f0a;--fg:#c8e6c9;--accent:#69f0ae;--dim:#7a9a7a;--line:#1c2b1c;--border:#2e4a2e;--sel:#1b7a43;--amber:#ffb74d;--panel:#0d150d}
+body.light{--red:#b71c1c;--bg:#f7f7f2;--fg:#1a2b1a;--accent:#1b7a43;--dim:#5f7a5f;--line:#dde5dd;--border:#c9d6c9;--sel:#1b7a43;--amber:#b26a00;--panel:#ffffff}
 html,body{overflow-x:hidden}
 body{background:var(--bg);color:var(--fg);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.4;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(40px + env(safe-area-inset-bottom,0px))}
 .wrap{max-width:900px;margin:0 auto}
@@ -33,7 +33,7 @@ th{font-weight:400;color:var(--dim);font-size:10.5px;letter-spacing:.05em}
 tr{border-bottom:1px solid var(--line)}
 thead tr{border-bottom:1px solid var(--border)}
 .b{font-weight:700}.acc{color:var(--accent);font-weight:700}.amb{color:var(--amber)}
-.dim{color:var(--dim)}.r{text-align:right;padding-right:0}
+.dim{color:var(--dim)}.diff{color:var(--red);font-size:10px;font-weight:400}.r{text-align:right;padding-right:0}
 .split th,.split td{padding-top:2px;padding-bottom:2px;line-height:1.25}
 .pb-sm{font-size:10px;color:var(--dim)}
 .glyph{font-size:9px;color:var(--dim);display:inline-block;width:12px}
@@ -69,13 +69,13 @@ thead tr{border-bottom:1px solid var(--border)}
 </div>
 <script>
 "use strict";
-const APP_VERSION="1.7";
+const APP_VERSION="1.8";
 const RUNS=["run1","run2","run3","run4","run5","run6","run7","run8"];
 const STATIONS=[["ski","SKI"],["push","PUSH"],["pull","PULL"],["bbj","BBJ"],["row","ROW"],["farm","FARM"],["lung","LUNG"],["wall","WALL"]];
 const CATS=[["OPEN","OPEN"],["PRO","PRO"],["DOUBLES","DOUBLES"],["PRO_DOUBLES","PRO DOUBLES"],["MIXED","MIXED DOUBLES"],["RELAY","RELAY"]];
 const COLORS={OPEN:"#2e9e5b",PRO:"#c47b12",DOUBLES:"#d63384",PRO_DOUBLES:"#7b1fa2",MIXED:"#1976d2",RELAY:"#6a3df0"};
 let DATA=null, athlete="JC", filter="ALL";
-let collapsed=new Set(), pbOpen=new Set(), raceOpen=new Set(), bestOpen=new Set();
+let collapsed=new Set(["chart","pb","best","upcoming","races"]), pbOpen=new Set(), raceOpen=new Set(), bestOpen=new Set();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function fmt(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
@@ -92,8 +92,11 @@ function daysSince(d){const t=new Date();t.setHours(0,0,0,0);return Math.round((
 
 /* ---------- split table (race / PB detail) ---------- */
 function splitTable(r){
+  const catRs=DATA.results.filter(x=>x.athlete===r.athlete&&x.category===r.category);
+  const diff=(key,val)=>{const best=Math.min(...catRs.map(x=>x.splits[key]));
+    return val>best?" <span class='diff'>+"+fmt(val-best)+"</span>":"";};
   let rows="";
-  for(let i=0;i<8;i++)rows+="<tr><td>RUN"+(i+1)+"</td><td class='b'>"+fmt(r.splits[RUNS[i]])+"</td><td class='amb'>"+STATIONS[i][1]+"</td><td class='b'>"+fmt(r.splits[STATIONS[i][0]])+"</td></tr>";
+  for(let i=0;i<8;i++)rows+="<tr><td>RUN"+(i+1)+"</td><td class='b'>"+fmt(r.splits[RUNS[i]])+diff(RUNS[i],r.splits[RUNS[i]])+"</td><td class='amb'>"+STATIONS[i][1]+"</td><td class='b'>"+fmt(r.splits[STATIONS[i][0]])+diff(STATIONS[i][0],r.splits[STATIONS[i][0]])+"</td></tr>";
   rows+="<tr><td class='b'>TOTAL RUN</td><td class='acc'>"+fmt(r.totalRun)+"</td><td class='b'>TOTAL STATION</td><td class='acc'>"+fmt(r.totalStation)+"</td></tr>";
   rows+="<tr><td class='b'>ROX</td><td class='acc'>"+fmt(r.rox)+"</td><td></td><td></td></tr>";
   rows+="<tr><td class='b'>LAP PACE</td><td class='acc'>"+pace(lapPace(r))+"</td><td class='b'>RUN PACE</td><td class='acc'>"+pace(runPace(r))+"</td></tr>";
@@ -107,7 +110,8 @@ function detailBlock(r){
 
 /* ---------- sections ---------- */
 function section(id,title,body){
-  return "<h2>== "+esc(title)+" ==</h2>"+body;
+  const c=collapsed.has(id);
+  return "<h2 data-sec='"+id+"' style='cursor:pointer'>== "+esc(title)+" == <span class='dim' style='font-size:10px'>"+(c?"[&gt;]":"[v]")+"</span></h2>"+(c?"":body);
 }
 function pbSection(){
   const rs=results();let rows="";
@@ -122,7 +126,7 @@ function pbSection(){
   }
   const body="<table><colgroup><col style='width:25%'><col style='width:16%'><col style='width:14%'><col style='width:16%'><col style='width:18%'><col style='width:11%'></colgroup>"
     +"<thead><tr><th>CATEGORY</th><th>PB</th><th class='pb-sm'>STATION</th><th class='pb-sm'>RUN PACE</th><th class='pb-sm'>WHERE</th><th class='r pb-sm'>SINCE</th></tr></thead><tbody>"+rows+"</tbody></table>";
-  return section("pb","PB BY CATEGORY - "+athlete+" (tap row = detail)",body);
+  return section("pb","PB",body);
 }
 function eventTip(r){
   const t0=new Date(r.date+"T00:00:00").getTime();
@@ -167,7 +171,7 @@ function chartSection(){
       +"<div class='legend'>"+cats.map(c=>"<span><i style='background:"+COLORS[c]+"'></i>"+catLabel(c)+"</span>").join("")+"</div>"
       +"<div class='scope'>scope "+vis[0].date+" → "+vis[vis.length-1].date+" (fit to data, max 2y)</div>";
   }
-  return section("chart","RACE TIMES - "+athlete+" · "+catLabel(filter==="ALL"?"ALL":filter)+" (lower = faster)",body);
+  return section("chart","RACE TIMES",body);
 }
 function bestSection(){
   const rs=pool();
@@ -203,7 +207,7 @@ function bestSection(){
       +"<table class='split'><colgroup><col style='width:27%'><col style='width:20%'><col style='width:30%'><col style='width:23%'></colgroup>"
       +"<thead><tr><th>RUN</th><th>TIME</th><th>STATION</th><th>TIME</th></tr></thead><tbody>"+rows+"</tbody></table>";
   }
-  return section("best","BEST SPLITS - "+athlete+" · "+(filter==="ALL"?"ALL (excl relay)":catLabel(filter)),body);
+  return section("best","BEST SPLIT",body);
 }
 function upcomingSection(){
   const ups=DATA.upcoming.filter(u=>u.athlete===athlete)
@@ -223,7 +227,7 @@ function upcomingSection(){
   const body=ups.length?"<table><colgroup><col style='width:24%'><col style='width:14%'><col style='width:22%'><col style='width:40%'></colgroup>"
     +"<thead><tr><th>DATE</th><th>IN</th><th>EVENT</th><th>DIVISION</th></tr></thead><tbody>"+rows+"</tbody></table>"
     :"<div class='empty'>none</div>";
-  return section("upcoming","UPCOMING - "+athlete,body);
+  return section("upcoming","UPCOMING",body);
 }
 function racesSection(){
   const rs=chartPool();
@@ -239,7 +243,7 @@ function racesSection(){
   }
   const body="<table><colgroup><col style='width:19%'><col style='width:19%'><col style='width:9%'><col style='width:16%'><col style='width:14%'><col style='width:15%'><col style='width:8%'></colgroup>"
     +"<thead><tr><th>DATE</th><th>EVENT</th><th>DIV</th><th>FINISH</th><th>STATION</th><th>RUN PACE</th><th class='r'>AG RANK</th></tr></thead><tbody>"+rows+"</tbody></table>";
-  return section("races","RACES ("+rs.length+"/"+all.length+") - tap row = detail, * = PB",body);
+  return section("races","RACES",body);
 }
 
 /* ---------- render / events ---------- */
@@ -256,7 +260,7 @@ function render(){
     f+="<button data-f='"+cat+"' class='"+(filter===cat?"on":"")+"'>["+label+" "+n+"]</button>";
   }
   $("filters").innerHTML=f;
-  $("main").innerHTML=pbSection()+chartSection()+bestSection()+upcomingSection()+racesSection();
+  $("main").innerHTML=chartSection()+pbSection()+bestSection()+upcomingSection()+racesSection();
   const ca=$("clearAll");if(ca)ca.onclick=()=>{bestOpen.clear();render();};
   const svg=$("chartSvg"),tip=$("tip");
   if(svg&&tip){
@@ -289,6 +293,8 @@ function render(){
   }
 }
 document.addEventListener("click",e=>{
+  const sec=e.target.closest("[data-sec]");
+  if(sec){const id=sec.dataset.sec;collapsed.has(id)?collapsed.delete(id):collapsed.add(id);render();return;}
   const fb=e.target.closest("[data-f]");
   if(fb){filter=fb.dataset.f;bestOpen.clear();render();return;}
   const pb=e.target.closest("[data-pb]");
