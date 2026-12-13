@@ -34,6 +34,7 @@ tr{border-bottom:1px solid var(--line)}
 thead tr{border-bottom:1px solid var(--border)}
 .b{font-weight:700}.acc{color:var(--accent);font-weight:700}.amb{color:var(--amber)}
 .dim{color:var(--dim)}.r{text-align:right;padding-right:0}
+.split th,.split td{padding-top:2px;padding-bottom:2px;line-height:1.25}
 .pb-sm{font-size:10px;color:var(--dim)}
 .glyph{font-size:9px;color:var(--dim);display:inline-block;width:12px}
 .click{cursor:pointer}
@@ -68,7 +69,7 @@ thead tr{border-bottom:1px solid var(--border)}
 </div>
 <script>
 "use strict";
-const APP_VERSION="1.3";
+const APP_VERSION="1.4";
 const RUNS=["run1","run2","run3","run4","run5","run6","run7","run8"];
 const STATIONS=[["ski","SKI"],["push","PUSH"],["pull","PULL"],["bbj","BBJ"],["row","ROW"],["farm","FARM"],["lung","LUNG"],["wall","WALL"]];
 const CATS=[["OPEN","OPEN"],["PRO","PRO"],["DOUBLES","DOUBLES"],["PRO_DOUBLES","PRO DOUBLES"],["MIXED","MIXED DOUBLES"],["RELAY","RELAY"]];
@@ -96,7 +97,7 @@ function splitTable(r){
   rows+="<tr><td class='b'>TOTAL RUN</td><td class='acc'>"+fmt(r.totalRun)+"</td><td class='b'>TOTAL STATION</td><td class='acc'>"+fmt(r.totalStation)+"</td></tr>";
   rows+="<tr><td class='b'>ROX</td><td class='acc'>"+fmt(r.rox)+"</td><td></td><td></td></tr>";
   rows+="<tr><td class='b'>LAP PACE</td><td class='acc'>"+pace(lapPace(r))+"</td><td class='b'>RUN PACE</td><td class='acc'>"+pace(runPace(r))+"</td></tr>";
-  return "<table><colgroup><col style='width:27%'><col style='width:20%'><col style='width:30%'><col style='width:23%'></colgroup>"
+  return "<table class='split'><colgroup><col style='width:27%'><col style='width:20%'><col style='width:30%'><col style='width:23%'></colgroup>"
     +"<thead><tr><th>RUN</th><th>TIME</th><th>STATION</th><th>TIME</th></tr></thead><tbody>"+rows+"</tbody></table>";
 }
 function detailBlock(r){
@@ -192,7 +193,7 @@ function bestSection(){
     rows+=metric("theo","<span class='amb'>THEORETICAL TOTAL</span> <span class='dim'>best (run+rox)+Σ best stations</span>",fmt(theo),runRox,
       "THEORETICAL TOTAL "+fmt(theo)+" ← run+rox "+fmt(runRox.value)+" from "+raceName(runRox.race)+" + best stations "+fmt(stnSum));
     body=(bestOpen.size?"<button class='clearall' id='clearAll'>[CLEAR ALL]</button>":"")
-      +"<table><colgroup><col style='width:27%'><col style='width:20%'><col style='width:30%'><col style='width:23%'></colgroup>"
+      +"<table class='split'><colgroup><col style='width:27%'><col style='width:20%'><col style='width:30%'><col style='width:23%'></colgroup>"
       +"<thead><tr><th>RUN</th><th>TIME</th><th>STATION</th><th>TIME</th></tr></thead><tbody>"+rows+"</tbody></table>";
   }
   return section("best","BEST SPLITS - "+athlete+" · "+(filter==="ALL"?"ALL (excl relay)":catLabel(filter)),body);
