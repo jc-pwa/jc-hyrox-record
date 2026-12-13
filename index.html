@@ -13,6 +13,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0a0f0a;--fg:#c8e6c9;--accent:#69f0ae;--dim:#7a9a7a;--line:#1c2b1c;--border:#2e4a2e;--sel:#1b7a43;--amber:#ffb74d;--panel:#0d150d}
 body.light{--bg:#f7f7f2;--fg:#1a2b1a;--accent:#1b7a43;--dim:#5f7a5f;--line:#dde5dd;--border:#c9d6c9;--sel:#1b7a43;--amber:#b26a00;--panel:#ffffff}
+html,body{overflow-x:hidden}
 body{background:var(--bg);color:var(--fg);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.4;padding:10px 12px 40px}
 .wrap{max-width:900px;margin:0 auto}
 header{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
@@ -33,18 +34,21 @@ tr{border-bottom:1px solid var(--line)}
 thead tr{border-bottom:1px solid var(--border)}
 .b{font-weight:700}.acc{color:var(--accent);font-weight:700}.amb{color:var(--amber)}
 .dim{color:var(--dim)}.r{text-align:right;padding-right:0}
+.pb-sm{font-size:10px;color:var(--dim)}
 .glyph{font-size:9px;color:var(--dim);display:inline-block;width:12px}
 .click{cursor:pointer}
 .src{font-size:11px;color:var(--dim);padding:5px 8px;border-left:3px solid var(--sel);white-space:normal}
 .detail{padding:2px 0 10px 12px}
 .detail .meta{font-size:11px;color:var(--dim);padding:4px 0;white-space:normal}
 .clearall{background:none;border:1px solid var(--border);color:var(--amber);font:inherit;font-size:11px;padding:3px 10px;cursor:pointer;margin:6px 0}
-.chartbox{position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.chartbox{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.chartbox svg{touch-action:pan-y}
+.pt{cursor:pointer}
 .chartbox svg{width:100%;display:block}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;margin-top:2px}
 .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
 .scope{font-size:11px;color:var(--dim);margin-top:3px}
-#tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--border);color:var(--fg);font-size:11px;padding:4px 8px;display:none;z-index:5;white-space:nowrap}
+#tip{position:absolute;pointer-events:none;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;background:var(--panel);border:1px solid var(--border);color:var(--fg);font-size:11px;padding:4px 8px;display:none;z-index:5;white-space:nowrap}
 #banner{display:none;border:1px solid var(--amber);color:var(--amber);padding:8px 10px;margin:10px 0;cursor:pointer;font-size:12px}
 .empty{color:var(--dim);padding:8px 0}
 @media(max-width:480px){body{font-size:11.5px;padding:8px 10px 36px}h2{font-size:12px}.title{font-size:13.5px}}
@@ -64,7 +68,7 @@ thead tr{border-bottom:1px solid var(--border)}
 </div>
 <script>
 "use strict";
-const APP_VERSION="1.1";
+const APP_VERSION="1.2";
 const RUNS=["run1","run2","run3","run4","run5","run6","run7","run8"];
 const STATIONS=[["ski","SKI"],["push","PUSH"],["pull","PULL"],["bbj","BBJ"],["row","ROW"],["farm","FARM"],["lung","LUNG"],["wall","WALL"]];
 const CATS=[["OPEN","OPEN"],["PRO","PRO"],["DOUBLES","DOUBLES"],["PRO_DOUBLES","PRO DOUBLES"],["MIXED","MIXED DOUBLES"],["RELAY","RELAY"]];
@@ -112,12 +116,12 @@ function pbSection(){
     const pb=inCat.reduce((a,b)=>b.finish<a.finish?b:a);
     const open=pbOpen.has(pb.id);
     rows+="<tr class='click' data-pb='"+pb.id+"'><td><span class='glyph'>"+(open?"v":">")+"</span><span class='amb'>"+catLabel(cat)+"</span></td>"
-      +"<td class='b'>"+fmt(pb.finish)+"</td><td>"+fmt(pb.totalStation)+"</td><td>"+pace(runPace(pb))+"</td>"
-      +"<td>"+esc(pb.location)+" "+pb.date.slice(2,4)+"</td><td class='r'>"+daysSince(pb.date)+"d</td></tr>";
+      +"<td class='b'>"+fmt(pb.finish)+"</td><td class='pb-sm'>"+fmt(pb.totalStation)+"</td><td class='pb-sm'>"+pace(runPace(pb))+"</td>"
+      +"<td class='pb-sm'>"+esc(pb.location)+" "+pb.date.slice(2,4)+"</td><td class='r pb-sm'>"+daysSince(pb.date)+"d</td></tr>";
     if(open)rows+="<tr><td colspan='6'>"+detailBlock(pb)+"</td></tr>";
   }
   const body="<table><colgroup><col style='width:25%'><col style='width:16%'><col style='width:14%'><col style='width:16%'><col style='width:18%'><col style='width:11%'></colgroup>"
-    +"<thead><tr><th>CATEGORY</th><th>PB</th><th>STATION</th><th>RUN PACE</th><th>WHERE</th><th class='r'>SINCE</th></tr></thead><tbody>"+rows+"</tbody></table>";
+    +"<thead><tr><th>CATEGORY</th><th>PB</th><th class='pb-sm'>STATION</th><th class='pb-sm'>RUN PACE</th><th class='pb-sm'>WHERE</th><th class='r pb-sm'>SINCE</th></tr></thead><tbody>"+rows+"</tbody></table>";
   return section("pb","PB BY CATEGORY - "+athlete+" (tap row = detail)",body);
 }
 function chartSection(){
@@ -145,12 +149,13 @@ function chartSection(){
     for(const cat of cats){
       const pts=vis.filter(r=>r.category===cat);
       if(pts.length>1)lines+="<polyline fill='none' stroke='"+COLORS[cat]+"' stroke-width='2.5' points='"+pts.map(r=>X(r.date).toFixed(1)+","+Y(r.finish).toFixed(1)).join(" ")+"'/>";
-      dots+=pts.map(r=>"<circle class='pt' cx='"+X(r.date).toFixed(1)+"' cy='"+Y(r.finish).toFixed(1)+"' r='5' fill='"+COLORS[cat]+"' data-tip='"+esc(r.location+" "+r.date+" · "+catLabel(cat)+" · "+fmt(r.finish))+"'/>").join("");
+      dots+=pts.map(r=>"<circle cx='"+X(r.date).toFixed(1)+"' cy='"+Y(r.finish).toFixed(1)+"' r='5' fill='"+COLORS[cat]+"' pointer-events='none'/>"
+        +"<circle class='pt' cx='"+X(r.date).toFixed(1)+"' cy='"+Y(r.finish).toFixed(1)+"' r='26' fill='transparent' data-tip='"+esc(r.location+" "+r.date+" · "+catLabel(cat)+" · "+fmt(r.finish))+"'/>").join("");
     }
     const tickD=d=>d.slice(2,4)+"-"+d.slice(5,7);
     const xt="<text x='"+pl+"' y='"+(H-8)+"' fill='var(--dim)' font-size='10.5'>"+tickD(vis[0].date)+"</text>"
       +"<text x='"+(W-pr-44)+"' y='"+(H-8)+"' fill='var(--dim)' font-size='10.5'>"+tickD(vis[vis.length-1].date)+"</text>";
-    body="<div class='chartbox'><svg viewBox='0 0 "+W+" "+H+"'>"+g+lines+dots+xt+"</svg><div id='tip'></div></div>"
+    body="<div class='chartbox'><svg id='chartSvg' viewBox='0 0 "+W+" "+H+"'>"+g+lines+dots+xt+"</svg><div id='tip'></div></div>"
       +"<div class='legend'>"+cats.map(c=>"<span><i style='background:"+COLORS[c]+"'></i>"+catLabel(c)+"</span>").join("")+"</div>"
       +"<div class='scope'>scope "+vis[0].date+" → "+vis[vis.length-1].date+" (fit to data, max 2y)</div>";
   }
@@ -245,15 +250,35 @@ function render(){
   $("filters").innerHTML=f;
   $("main").innerHTML=pbSection()+chartSection()+bestSection()+upcomingSection()+racesSection();
   const ca=$("clearAll");if(ca)ca.onclick=()=>{bestOpen.clear();render();};
-  document.querySelectorAll(".pt").forEach(pt=>{
-    const show=e=>{const tip=$("tip");if(!tip)return;tip.textContent=pt.dataset.tip;tip.style.display="block";
-      const box=pt.closest(".chartbox").getBoundingClientRect();
-      const x=(e.touches?e.touches[0].clientX:e.clientX)-box.left,y=(e.touches?e.touches[0].clientY:e.clientY)-box.top;
-      tip.style.left=Math.min(x+10,box.width-190)+"px";tip.style.top=(y-30)+"px";};
-    pt.addEventListener("mouseenter",show);pt.addEventListener("mousemove",show);
-    pt.addEventListener("mouseleave",()=>{const t=$("tip");if(t)t.style.display="none";});
-    pt.addEventListener("touchstart",show,{passive:true});
-  });
+  const svg=$("chartSvg"),tip=$("tip");
+  if(svg&&tip){
+    const pts=[...svg.querySelectorAll(".pt")];
+    const hide=()=>{tip.style.display="none";};
+    const showAt=(clientX,clientY)=>{
+      const box=svg.closest(".chartbox").getBoundingClientRect();
+      const sr=svg.getBoundingClientRect();
+      let best=null,bd=1e18;
+      for(const pt of pts){
+        const px=sr.left+parseFloat(pt.getAttribute("cx"))/860*sr.width;
+        const py=sr.top+parseFloat(pt.getAttribute("cy"))/300*sr.height;
+        const d=(px-clientX)**2+(py-clientY)**2;
+        if(d<bd){bd=d;best={pt,px,py};}
+      }
+      if(!best||bd>60*60){hide();return;}
+      tip.textContent=best.pt.dataset.tip;tip.style.display="block";
+      const tw=tip.offsetWidth,th=tip.offsetHeight;
+      let left=best.px-box.left-tw/2;
+      left=Math.max(4,Math.min(left,box.width-tw-4));
+      let top=best.py-box.top-th-12;
+      if(top<4)top=best.py-box.top+14;
+      top=Math.max(4,Math.min(top,box.height-th-4));
+      tip.style.left=left+"px";tip.style.top=top+"px";
+    };
+    svg.addEventListener("pointerdown",e=>showAt(e.clientX,e.clientY));
+    svg.addEventListener("pointermove",e=>{if(e.pointerType==="mouse"||e.buttons)showAt(e.clientX,e.clientY);});
+    svg.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")hide();});
+    window.addEventListener("scroll",hide,{passive:true,once:true});
+  }
 }
 document.addEventListener("click",e=>{
   const sec=e.target.closest("[data-sec]");
