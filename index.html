@@ -69,7 +69,7 @@ thead tr{border-bottom:1px solid var(--border)}
 </div>
 <script>
 "use strict";
-const APP_VERSION="1.6";
+const APP_VERSION="1.7";
 const RUNS=["run1","run2","run3","run4","run5","run6","run7","run8"];
 const STATIONS=[["ski","SKI"],["push","PUSH"],["pull","PULL"],["bbj","BBJ"],["row","ROW"],["farm","FARM"],["lung","LUNG"],["wall","WALL"]];
 const CATS=[["OPEN","OPEN"],["PRO","PRO"],["DOUBLES","DOUBLES"],["PRO_DOUBLES","PRO DOUBLES"],["MIXED","MIXED DOUBLES"],["RELAY","RELAY"]];
@@ -125,9 +125,12 @@ function pbSection(){
   return section("pb","PB BY CATEGORY - "+athlete+" (tap row = detail)",body);
 }
 function eventTip(r){
-  const same=DATA.results.filter(x=>x.athlete===r.athlete&&x.location===r.location&&x.date===r.date)
-    .sort((a,b)=>a.athlete.localeCompare(b.athlete)||a.finish-b.finish);
-  return r.location+" "+r.date+"\n"+same.map(x=>x.athlete+" "+x.divCode+" "+fmt(x.finish)).join("\n");
+  const t0=new Date(r.date+"T00:00:00").getTime();
+  const same=DATA.results.filter(x=>x.athlete===r.athlete&&x.location===r.location
+      &&Math.abs(new Date(x.date+"T00:00:00").getTime()-t0)<=7*86400000)
+    .sort((a,b)=>a.date.localeCompare(b.date)||a.finish-b.finish);
+  return r.location+" "+r.date+"\n"+same.map(x=>x.athlete+" "+x.divCode+" "+fmt(x.finish)
+    +(x.date!==r.date?" ("+x.date.slice(5)+")":"")).join("\n");
 }
 function chartSection(){
   const rs=chartPool().slice().sort((a,b)=>a.date.localeCompare(b.date));
