@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HYROX Results Tracker</title>
-<meta name="theme-color" content="#f7f7f2">
+<meta name="theme-color" content="#0a0f0a">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -70,7 +70,7 @@ thead tr{border-bottom:1px solid var(--border)}
 </div>
 <script>
 "use strict";
-const APP_VERSION="2.1";
+const APP_VERSION="2.2";
 const RUNS=["run1","run2","run3","run4","run5","run6","run7","run8"];
 const STATIONS=[["ski","SKI"],["push","PUSH"],["pull","PULL"],["bbj","BBJ"],["row","ROW"],["farm","FARM"],["lung","LUNG"],["wall","WALL"]];
 const CATS=[["OPEN","OPEN"],["PRO","PRO"],["DOUBLES","DOUBLES"],["PRO_DOUBLES","PRO DOUBLES"],["MIXED","MIXED DOUBLES"],["RELAY","RELAY"]];
@@ -315,7 +315,7 @@ $("title").onclick=()=>{
   const light=document.body.classList.toggle("light");
   try{localStorage.setItem("hyrox-theme",light?"light":"dark");}catch(e){}
 };
-try{if(localStorage.getItem("hyrox-theme")!=="dark")document.body.classList.add("light");}catch(e){document.body.classList.add("light");}
+try{if(localStorage.getItem("hyrox-theme")==="light")document.body.classList.add("light");}catch(e){}
 
 /* ---------- data load + update check on launch ---------- */
 async function fetchJSON(url){
