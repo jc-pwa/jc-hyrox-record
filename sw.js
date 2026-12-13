@@ -1,6 +1,6 @@
 /* jc-hyrox-record service worker — bump APP_VERSION together with
    index.html APP_VERSION and version.json "version" on each release. */
-const APP_VERSION = "1.4";
+const APP_VERSION = "1.5";
 const CACHE = "jc-hyrox-v" + APP_VERSION;
 const SHELL = ["./", "./index.html", "./manifest.json", "./version.json", "./data.json",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];

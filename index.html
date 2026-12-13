@@ -26,7 +26,7 @@ header{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;white-space:now
 .filters::-webkit-scrollbar{display:none}
 .filters button{flex:none;white-space:nowrap;background:none;border:none;color:var(--dim);font:inherit;font-size:11.5px;cursor:pointer;padding:3px 5px}
 .filters button.on{color:var(--amber);font-weight:700;background:var(--panel)}
-h2{font-size:12.5px;letter-spacing:.04em;color:var(--accent);margin:16px 0 5px;cursor:pointer;user-select:none;-webkit-user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h2{font-size:12.5px;letter-spacing:.04em;color:var(--accent);margin:16px 0 5px;user-select:none;-webkit-user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
 th,td{padding:3.5px 4px 3.5px 0;text-align:left;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 th{font-weight:400;color:var(--dim);font-size:10.5px;letter-spacing:.05em}
@@ -49,7 +49,7 @@ thead tr{border-bottom:1px solid var(--border)}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;margin-top:2px}
 .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
 .scope{font-size:11px;color:var(--dim);margin-top:3px}
-#tip{position:absolute;pointer-events:none;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;background:var(--panel);border:1px solid var(--border);color:var(--fg);font-size:11px;padding:4px 8px;display:none;z-index:5;white-space:nowrap}
+#tip{position:absolute;pointer-events:none;max-width:calc(100% - 8px);white-space:pre-line;line-height:1.5;background:var(--panel);border:1px solid var(--border);color:var(--fg);font-size:11px;padding:4px 8px;display:none;z-index:5}
 #banner{display:none;border:1px solid var(--amber);color:var(--amber);padding:8px 10px;margin:10px 0;cursor:pointer;font-size:12px}
 .empty{color:var(--dim);padding:8px 0}
 @media(max-width:480px){body{font-size:11.5px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(36px + env(safe-area-inset-bottom,0px))}h2{font-size:12px}.title{font-size:13.5px}}
@@ -69,7 +69,7 @@ thead tr{border-bottom:1px solid var(--border)}
 </div>
 <script>
 "use strict";
-const APP_VERSION="1.4";
+const APP_VERSION="1.5";
 const RUNS=["run1","run2","run3","run4","run5","run6","run7","run8"];
 const STATIONS=[["ski","SKI"],["push","PUSH"],["pull","PULL"],["bbj","BBJ"],["row","ROW"],["farm","FARM"],["lung","LUNG"],["wall","WALL"]];
 const CATS=[["OPEN","OPEN"],["PRO","PRO"],["DOUBLES","DOUBLES"],["PRO_DOUBLES","PRO DOUBLES"],["MIXED","MIXED DOUBLES"],["RELAY","RELAY"]];
@@ -107,8 +107,7 @@ function detailBlock(r){
 
 /* ---------- sections ---------- */
 function section(id,title,body){
-  const c=collapsed.has(id);
-  return "<h2 data-sec='"+id+"'>== "+esc(title)+" ==</h2>"+(c?"":body);
+  return "<h2>== "+esc(title)+" ==</h2>"+body;
 }
 function pbSection(){
   const rs=results();let rows="";
@@ -124,6 +123,11 @@ function pbSection(){
   const body="<table><colgroup><col style='width:25%'><col style='width:16%'><col style='width:14%'><col style='width:16%'><col style='width:18%'><col style='width:11%'></colgroup>"
     +"<thead><tr><th>CATEGORY</th><th>PB</th><th class='pb-sm'>STATION</th><th class='pb-sm'>RUN PACE</th><th class='pb-sm'>WHERE</th><th class='r pb-sm'>SINCE</th></tr></thead><tbody>"+rows+"</tbody></table>";
   return section("pb","PB BY CATEGORY - "+athlete+" (tap row = detail)",body);
+}
+function eventTip(r){
+  const same=DATA.results.filter(x=>x.location===r.location&&x.date===r.date)
+    .sort((a,b)=>a.athlete.localeCompare(b.athlete)||a.finish-b.finish);
+  return r.location+" "+r.date+"\n"+same.map(x=>x.athlete+" "+x.divCode+" "+fmt(x.finish)).join("\n");
 }
 function chartSection(){
   const rs=chartPool().slice().sort((a,b)=>a.date.localeCompare(b.date));
@@ -151,7 +155,7 @@ function chartSection(){
       const pts=vis.filter(r=>r.category===cat);
       if(pts.length>1)lines+="<polyline fill='none' stroke='"+COLORS[cat]+"' stroke-width='2.5' points='"+pts.map(r=>X(r.date).toFixed(1)+","+Y(r.finish).toFixed(1)).join(" ")+"'/>";
       dots+=pts.map(r=>"<circle cx='"+X(r.date).toFixed(1)+"' cy='"+Y(r.finish).toFixed(1)+"' r='5' fill='"+COLORS[cat]+"' pointer-events='none'/>"
-        +"<circle class='pt' cx='"+X(r.date).toFixed(1)+"' cy='"+Y(r.finish).toFixed(1)+"' r='26' fill='transparent' data-tip='"+esc(r.location+" "+r.date+" · "+catLabel(cat)+" · "+fmt(r.finish))+"'/>").join("");
+        +"<circle class='pt' cx='"+X(r.date).toFixed(1)+"' cy='"+Y(r.finish).toFixed(1)+"' r='26' fill='transparent' data-tip='"+esc(eventTip(r))+"'/>").join("");
     }
     const tickD=d=>d.slice(2,4)+"-"+d.slice(5,7);
     const xt="<text x='"+pl+"' y='"+(H-8)+"' fill='var(--dim)' font-size='10.5'>"+tickD(vis[0].date)+"</text>"
@@ -282,8 +286,6 @@ function render(){
   }
 }
 document.addEventListener("click",e=>{
-  const sec=e.target.closest("[data-sec]");
-  if(sec){const id=sec.dataset.sec;collapsed.has(id)?collapsed.delete(id):collapsed.add(id);render();return;}
   const fb=e.target.closest("[data-f]");
   if(fb){filter=fb.dataset.f;bestOpen.clear();render();return;}
   const pb=e.target.closest("[data-pb]");
