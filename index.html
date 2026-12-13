@@ -69,7 +69,7 @@ thead tr{border-bottom:1px solid var(--border)}
 </div>
 <script>
 "use strict";
-const APP_VERSION="1.8";
+const APP_VERSION="1.9";
 const RUNS=["run1","run2","run3","run4","run5","run6","run7","run8"];
 const STATIONS=[["ski","SKI"],["push","PUSH"],["pull","PULL"],["bbj","BBJ"],["row","ROW"],["farm","FARM"],["lung","LUNG"],["wall","WALL"]];
 const CATS=[["OPEN","OPEN"],["PRO","PRO"],["DOUBLES","DOUBLES"],["PRO_DOUBLES","PRO DOUBLES"],["MIXED","MIXED DOUBLES"],["RELAY","RELAY"]];
@@ -116,6 +116,7 @@ function section(id,title,body){
 function pbSection(){
   const rs=results();let rows="";
   for(const[cat]of CATS){
+    if(filter!=="ALL"&&cat!==filter)continue;
     const inCat=rs.filter(r=>r.category===cat);if(!inCat.length)continue;
     const pb=inCat.reduce((a,b)=>b.finish<a.finish?b:a);
     const open=pbOpen.has(pb.id);
