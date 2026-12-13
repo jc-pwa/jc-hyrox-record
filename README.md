@@ -104,3 +104,11 @@ Notes:
 - Derived values (PBs, best splits, paces, theoretical total) are computed in
   the app, per-event first, then best across events in the current filter.
   `ALL` best splits exclude relay.
+
+## Adding an athlete (data.json only)
+
+1. Add to `athletes`: `{"id": "XX", "name": "Full Name"}` — the header tab
+   is generated from this list, no app change needed.
+2. Add their races to `results` with `"athlete": "XX"` (same fields as
+   existing entries; times in integer seconds) and any `upcoming` entries.
+3. Bump `dataVersion` and set `updated`. Launch check picks it up.

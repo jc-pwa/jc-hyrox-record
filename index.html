@@ -60,8 +60,7 @@ thead tr{border-bottom:1px solid var(--border)}
 <div class="wrap">
 <header>
   <span class="title" id="title" title="tap: light/dark">C:\HYROX&gt;</span>
-  <button class="tgl" id="btnJC">[JC]</button>
-  <button class="tgl" id="btnEL">[EL]</button>
+  <span id="athletes" style="display:contents"></span>
   <span class="who" id="who"></span>
 </header>
 <div id="banner"></div>
@@ -70,7 +69,7 @@ thead tr{border-bottom:1px solid var(--border)}
 </div>
 <script>
 "use strict";
-const APP_VERSION="2.2";
+const APP_VERSION="2.3";
 const RUNS=["run1","run2","run3","run4","run5","run6","run7","run8"];
 const STATIONS=[["ski","SKI"],["push","PUSH"],["pull","PULL"],["bbj","BBJ"],["row","ROW"],["farm","FARM"],["lung","LUNG"],["wall","WALL"]];
 const CATS=[["OPEN","OPEN"],["PRO","PRO"],["DOUBLES","DOUBLES"],["PRO_DOUBLES","PRO DOUBLES"],["MIXED","MIXED DOUBLES"],["RELAY","RELAY"]];
@@ -252,10 +251,10 @@ function racesSection(){
 
 /* ---------- render / events ---------- */
 function render(){
+  if(!DATA.athletes.some(x=>x.id===athlete))athlete=DATA.athletes[0].id;
   const a=DATA.athletes.find(x=>x.id===athlete);
   $("who").innerHTML="<span class='n'>"+esc(a.name.toUpperCase())+"</span> <span class='c'>"+results().length+" races</span>";
-  $("btnJC").className="tgl"+(athlete==="JC"?" on":"");
-  $("btnEL").className="tgl"+(athlete==="EL"?" on":"");
+  $("athletes").innerHTML=DATA.athletes.map(x=>"<button class='tgl"+(x.id===athlete?" on":"")+"' data-athlete='"+esc(x.id)+"'>["+esc(x.id)+"]</button>").join("");
   const rs=results();
   let f="<button data-f='ALL' class='"+(filter==="ALL"?"on":"")+"'>ALL "+rs.length+"</button>";
   for(const[cat,label]of CATS){
@@ -298,6 +297,8 @@ function render(){
   }
 }
 document.addEventListener("click",e=>{
+  const at=e.target.closest("[data-athlete]");
+  if(at){athlete=at.dataset.athlete;filter="ALL";bestOpen.clear();pbOpen.clear();raceOpen.clear();render();return;}
   const sec=e.target.closest("[data-sec]");
   if(sec){const id=sec.dataset.sec;collapsed.has(id)?collapsed.delete(id):collapsed.add(id);render();return;}
   const fb=e.target.closest("[data-f]");
@@ -309,8 +310,6 @@ document.addEventListener("click",e=>{
   const bs=e.target.closest("[data-best]");
   if(bs){const k=bs.dataset.best;bestOpen.has(k)?bestOpen.delete(k):bestOpen.add(k);render();return;}
 });
-$("btnJC").onclick=()=>{athlete="JC";filter="ALL";bestOpen.clear();render();};
-$("btnEL").onclick=()=>{athlete="EL";filter="ALL";bestOpen.clear();render();};
 $("title").onclick=()=>{
   const light=document.body.classList.toggle("light");
   try{localStorage.setItem("hyrox-theme",light?"light":"dark");}catch(e){}
