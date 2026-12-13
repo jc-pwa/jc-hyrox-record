@@ -22,10 +22,9 @@ header{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;white-space:now
 .tgl.on{background:var(--sel);color:#fff;border-color:var(--sel)}
 .who{overflow:hidden;text-overflow:ellipsis}
 .who .n{letter-spacing:.06em}.who .c{color:var(--dim)}
-.filters{display:flex;gap:10px;margin:10px 0 2px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;border-bottom:1px solid var(--border);padding-bottom:8px}
-.filters::-webkit-scrollbar{display:none}
-.filters button{flex:none;white-space:nowrap;background:none;border:none;color:var(--dim);font:inherit;font-size:11.5px;cursor:pointer;padding:3px 5px}
-.filters button.on{color:var(--amber);font-weight:700;background:var(--panel)}
+.filters{display:flex;gap:3px;margin:10px 0 2px;flex-wrap:nowrap;border-bottom:2px solid var(--sel)}
+.filters button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--panel);border:1px solid var(--border);border-bottom:none;border-radius:6px 6px 0 0;color:var(--dim);font:inherit;font-size:10.5px;cursor:pointer;padding:6px 2px;text-align:center}
+.filters button.on{color:#fff;font-weight:700;background:var(--sel);border-color:var(--sel)}
 h2{font-size:12.5px;letter-spacing:.04em;color:var(--accent);margin:16px 0 5px;user-select:none;-webkit-user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
 th,td{padding:3.5px 4px 3.5px 0;text-align:left;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -71,7 +70,7 @@ thead tr{border-bottom:1px solid var(--border)}
 </div>
 <script>
 "use strict";
-const APP_VERSION="2.0";
+const APP_VERSION="2.1";
 const RUNS=["run1","run2","run3","run4","run5","run6","run7","run8"];
 const STATIONS=[["ski","SKI"],["push","PUSH"],["pull","PULL"],["bbj","BBJ"],["row","ROW"],["farm","FARM"],["lung","LUNG"],["wall","WALL"]];
 const CATS=[["OPEN","OPEN"],["PRO","PRO"],["DOUBLES","DOUBLES"],["PRO_DOUBLES","PRO DOUBLES"],["MIXED","MIXED DOUBLES"],["RELAY","RELAY"]];
@@ -104,7 +103,7 @@ function splitTable(r){
   rows+="<tr><td class='b'>LAP PACE</td><td class='acc'>"+pace(lapPace(r))+"</td><td class='b'>RUN PACE</td><td class='acc'>"+pace(runPace(r))+"</td></tr>";
   return "<table class='split'><colgroup><col style='width:27%'><col style='width:20%'><col style='width:30%'><col style='width:23%'></colgroup>"
     +"<thead><tr><th>RUN</th><th>TIME</th><th>STATION</th><th>TIME</th></tr></thead><tbody>"+rows+"</tbody></table>"
-      +"<div class='scope'>lap pace = total run/8km per event · run pace = (run+rox)/8.7km per event · theoretical = best (run+rox)+Σ best stations</div>";
+      +"<div class='scope'>lap pace = total run/8km per event<br>run pace = (run+rox)/8.7km per event<br>theoretical = best (run+rox)+Σ best stations</div>";
 }
 function detailBlock(r){
   const meta=esc(r.division)+(r.partner?" w/ "+esc(r.partner):"")+" · "+esc(r.date)+(r.note?" · "+esc(r.note):"");
@@ -210,7 +209,7 @@ function bestBody(){
     body=(bestOpen.size?"<button class='clearall' id='clearAll'>[CLEAR ALL]</button>":"")
       +"<table class='split'><colgroup><col style='width:27%'><col style='width:20%'><col style='width:30%'><col style='width:23%'></colgroup>"
       +"<thead><tr><th>RUN</th><th>TIME</th><th>STATION</th><th>TIME</th></tr></thead><tbody>"+rows+"</tbody></table>"
-      +"<div class='scope'>lap pace = total run/8km per event · run pace = (run+rox)/8.7km per event · theoretical = best (run+rox)+Σ best stations</div>";
+      +"<div class='scope'>lap pace = total run/8km per event<br>run pace = (run+rox)/8.7km per event<br>theoretical = best (run+rox)+Σ best stations</div>";
   }
   return body;
 }
@@ -258,14 +257,15 @@ function render(){
   $("btnJC").className="tgl"+(athlete==="JC"?" on":"");
   $("btnEL").className="tgl"+(athlete==="EL"?" on":"");
   const rs=results();
-  let f="<button data-f='ALL' class='"+(filter==="ALL"?"on":"")+"'>[ALL "+rs.length+"]</button>";
+  let f="<button data-f='ALL' class='"+(filter==="ALL"?"on":"")+"'>ALL "+rs.length+"</button>";
   for(const[cat,label]of CATS){
     const n=rs.filter(r=>r.category===cat).length;
     if(!n)continue; /* e.g. PRO DOUBLES filter appears only when data has it */
-    f+="<button data-f='"+cat+"' class='"+(filter===cat?"on":"")+"'>["+label+" "+n+"]</button>";
+    const SHORT={OPEN:"OPEN",PRO:"PRO",DOUBLES:"DBL",PRO_DOUBLES:"PDBL",MIXED:"MIX",RELAY:"RELAY"};
+    f+="<button data-f='"+cat+"' class='"+(filter===cat?"on":"")+"'>"+SHORT[cat]+" "+n+"</button>";
   }
   $("filters").innerHTML=f;
-  $("main").innerHTML=chartSection()+section("pb","PB / BEST SPLIT",pbBody()+bestBody())+upcomingSection()+racesSection();
+  $("main").innerHTML=chartSection()+section("pb","PB / BEST SPLIT",pbBody()+"<div style='height:18px'></div>"+bestBody())+upcomingSection()+racesSection();
   const ca=$("clearAll");if(ca)ca.onclick=()=>{bestOpen.clear();render();};
   const svg=$("chartSvg"),tip=$("tip");
   if(svg&&tip){
